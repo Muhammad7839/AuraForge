@@ -1,164 +1,48 @@
-# FitGPT
+# AURA Forge
 
-FitGPT is a cross-platform AI wardrobe assistant. It helps users organize their clothing, get daily outfit recommendations based on weather and personal style, and track what they wear over time. The app is available as a web app and an Android app, both backed by the same FastAPI server.
+A governed, adaptive workflow for AI-assisted engineering changes, with human oversight, risk-based policy gates, and reproducible evaluation.
 
----
+## Repository status
 
-## Tech Stack
+This repository currently hosts the FitGPT codebase, the project whose agent workflow AURA Forge grew out of. The standalone framework code is being added. Until then, the demo video below shows the framework in action.
 
-**Web Frontend**
-- React 19 with React Router 7
-- Three.js and React Three Fiber for 3D outfit preview
-- TensorFlow.js with MobileNet v2 for clothing classification
-- Recharts for analytics
+## The problem
 
-**Backend**
-- FastAPI with Python
-- SQLAlchemy 2.0 as the ORM
-- PostgreSQL in production, SQLite for local development
-- JWT and bcrypt for authentication, Google OAuth for social login
-- Groq API with Llama 3.1 8B for the AURA AI chatbot
-- OpenWeather API for live weather data
+AI coding agents are fast, but speed without control is a liability. An agent can produce a change that looks right, passes a quick glance, and still be wrong, wasteful, or unsafe to merge. Most agent setups have no real answer to three questions: which model should handle this change, what checks must it pass before a human trusts it, and what happens when it fails a check.
 
-**Android**
-- Kotlin with Jetpack Compose
-- Retrofit for HTTP calls to the shared backend
+AURA Forge is my answer to those questions. I built it as my LaunchCode Agentic Engineering capstone (August to September 2026), growing it out of the agent workflow I had already built for FitGPT.
 
-**Deployment**
-- Frontend: Vercel
-- Backend: Render (with PostgreSQL)
-- CI: GitHub Actions
+## How it works
 
----
+- Routing: each engineering change is assessed for risk and complexity, then routed to the model and path that fit it, instead of sending everything to the biggest model by default.
+- Policy gates: changes pass through risk-tiered gates. Low risk changes move quickly. High risk changes are held for human review before anything proceeds.
+- Human in the loop: a person stays in charge of the decisions that matter. The system prepares, checks, and presents; the human approves.
+- Fail closed: when a change fails a gate or a check errors out, the default is stop, not proceed. Nothing slips through on an error.
+- Evaluation harness: routing and gate decisions are tested against a fixed evaluation set, so quality claims are measured the same way every run, not argued from anecdotes.
+- Operations runbook: the workflow ships with a runbook covering how it runs day to day, what the failure modes are, and how a human takes over.
 
-## Live App
+## Measured results
 
-The production app is live at: https://fitgpt.tech
+Evaluated on the capstone evaluation set, baseline agent workflow versus the same workflow with AURA Forge routing and gates:
 
----
+| Measure | Baseline | With AURA Forge |
+| --- | --- | --- |
+| Evaluation quality | 44 / 48 | 48 / 48 |
+| Model cost | baseline | down 19% |
+| Model time | baseline | down 41% |
 
-## How to Run the Backend Locally
+The quality went up while the cost and time went down, because harder changes got more scrutiny and easier changes stopped paying for capacity they did not need.
 
-1. Go into the backend folder:
-   ```
-   cd backend
-   ```
+## Demo
 
-2. Activate the virtual environment:
-   ```
-   source venv/bin/activate
-   ```
-   On Windows use: `venv\Scripts\activate`
+Watch the capstone demo: https://youtu.be/WxEXCWC75vs
 
-3. Install dependencies:
-   ```
-   pip install -r requirements.txt
-   ```
+## Tech stack
 
-4. Copy the environment variable template and fill in your values:
-   ```
-   cp .env.example .env
-   ```
+Python, FastAPI ecosystem, LLM agents, MCP (Model Context Protocol).
 
-5. Start the server:
-   ```
-   uvicorn app.main:app --reload
-   ```
+## What I would do next
 
-The API will be available at http://localhost:8000. The interactive docs are at http://localhost:8000/docs.
-
----
-
-## How to Run the Web Frontend Locally
-
-1. Go into the web folder:
-   ```
-   cd web
-   ```
-
-2. Install dependencies:
-   ```
-   npm install
-   ```
-
-3. Start the development server:
-   ```
-   npm run dev
-   ```
-
-The app will be available at http://localhost:5173 by default.
-
-Make sure the backend is running locally first, and that `FRONTEND_URL` in your `.env` is set to the correct address.
-
----
-
-## How to Run the Android App
-
-Open the project root in Android Studio. Android Studio will import the Gradle project automatically.
-
-1. Wait for Gradle sync to finish.
-2. Connect a device or start an emulator.
-3. Click Run or press Shift+F10.
-
-You can also build from the command line:
-```
-./gradlew assembleDebug
-```
-
-The Android app talks to the same backend as the web app. Update the base URL in the network config to point to your local backend if testing locally.
-
----
-
-## Environment Variables
-
-Create a `.env` file in the `backend/` folder. Use `backend/.env.example` as the template. The required variables are:
-
-| Variable | Description |
-|---|---|
-| DATABASE_URL | PostgreSQL connection string |
-| SECRET_KEY | Secret key for signing JWT tokens |
-| GROQ_API_KEY | API key from console.groq.com |
-| GMAIL_ADDRESS | Gmail address used for sending reset emails |
-| GMAIL_APP_PASSWORD | Gmail app password (not your account password) |
-| FRONTEND_URL | URL of the frontend, used for CORS (e.g. http://localhost:3000) |
-| OPENWEATHER_API_KEY | API key from openweathermap.org |
-
-Never commit your `.env` file. It is listed in `.gitignore`.
-
----
-
-## Testing and GitHub Actions
-
-**Backend tests** use pytest. To run them:
-```
-cd backend
-source venv/bin/activate
-pytest tests/
-```
-There are 185+ backend tests covering authentication, recommendations, wardrobe management, and API routes.
-
-**Web tests** use Jest. To run them:
-```
-cd web
-npm test
-```
-There are 617 web tests covering components, hooks, and integration flows.
-
-**GitHub Actions** runs both test suites automatically on every push to `main` and on pull requests. The workflow files are in `.github/workflows/`.
-
----
-
-## Repository Structure
-
-```
-FitGPT/
-??? app/              # Android app (Kotlin + Jetpack Compose)
-??? backend/          # FastAPI backend (Python)
-?   ??? app/          # Routes, models, schemas, auth logic
-?   ??? database/     # SQL scripts for tables, indexes, and views
-?   ??? tests/        # pytest test suite
-?   ??? .env.example  # Environment variable template
-?   ??? requirements.txt
-??? web/              # React web frontend
-??? README.md
-```
+- Add per-change cost and latency reporting, so every routed change carries its own measured numbers.
+- Extend the evaluation set with failure cases drawn from real runs, especially cases where the correct behavior was to stop.
+- Package the policy gates as reusable configuration, so another project can adopt the gates without adopting the whole framework.
